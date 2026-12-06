@@ -20,9 +20,9 @@ defmodule DubiWeb.Router do
 
     get "/", PageController, :home
 
-    live "/polls/new", Poll.New, :new
-    live "/polls/:slug", Poll.Show, :show
-    live "/polls/:slug/results", Poll.Show, :results
+    live "/polls/new", PollLive.New, :new
+    live "/polls/:slug", PollLive.Show, :show
+    live "/polls/:slug/results", PollLive.Show, :results
   end
 
   # Other scopes may use custom stacks.

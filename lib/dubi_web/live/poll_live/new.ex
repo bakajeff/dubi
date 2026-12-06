@@ -1,4 +1,4 @@
-defmodule DubiWeb.Poll.New do
+defmodule DubiWeb.PollLive.New do
   use DubiWeb, :live_view
   alias Dubi.Voting
   alias Dubi.Voting.{Poll, Option}

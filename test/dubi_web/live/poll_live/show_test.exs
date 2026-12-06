@@ -1,4 +1,4 @@
-defmodule DubiWeb.Poll.ShowTest do
+defmodule DubiWeb.PollLive.ShowTest do
   use DubiWeb.ConnCase, async: true
 
   import Phoenix.LiveViewTest

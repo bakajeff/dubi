@@ -1,4 +1,4 @@
-defmodule DubiWeb.Poll.Show do
+defmodule DubiWeb.PollLive.Show do
   use DubiWeb, :live_view
   alias Dubi.Voting
   alias Phoenix.Socket

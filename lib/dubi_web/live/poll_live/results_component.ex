@@ -1,4 +1,4 @@
-defmodule DubiWeb.Poll.ResultsComponent do
+defmodule DubiWeb.PollLive.ResultsComponent do
   use DubiWeb, :html
 
   attr :poll, :any, required: true
