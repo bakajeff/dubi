@@ -5,15 +5,13 @@ defmodule DubiWeb.PollLive.Show do
 
   def mount(%{"slug" => slug}, session, socket) do
     poll = Voting.get_poll_by_slug!(slug)
+    voter_token = session["voter_token"]
 
     if connected?(socket), do: Voting.subscribe(poll)
-
-    voter_token = session["voter_token"]
 
     {:ok,
      assign(socket,
        poll: poll,
-       slug: slug,
        voter_token: voter_token,
        ip_hash: DubiWeb.ClientIP.hash(socket),
        already_voted: Voting.voted?(poll.id, voter_token),
@@ -22,24 +20,23 @@ defmodule DubiWeb.PollLive.Show do
   end
 
   def handle_params(_params, _uri, socket) do
-    voted = socket.assigns.live_action == :results or socket.assigns.already_voted
+    show_results = socket.assigns.live_action == :results or socket.assigns.already_voted
 
-    {:noreply, assign(socket, voted: voted)}
+    {:noreply, assign(socket, show_results: show_results)}
   end
 
   def handle_event("vote", %{"vote" => %{"option_id" => option_id}}, socket) do
-    case Voting.vote(option_id, socket.assigns.voter_token, socket.assigns.ip_hash) do
+    %{voter_token: voter_token, ip_hash: ip_hash} = socket.assigns
+
+    case Voting.vote(option_id, voter_token, ip_hash) do
       {:ok, poll} ->
-        {:noreply, assign(socket, poll: poll, voted: true, already_voted: true)}
+        {:noreply, socket |> assign(poll: poll) |> mark_voted()}
 
       {:error, :already_voted} ->
         {:noreply,
          socket
-         |> assign(
-           poll: Voting.get_poll!(socket.assigns.poll.id),
-           voted: true,
-           already_voted: true
-         )
+         |> assign(poll: Voting.get_poll!(socket.assigns.poll.id))
+         |> mark_voted()
          |> put_flash(:error, "You have already voted on this poll")}
 
       {:error, :ip_limit_reached} ->
@@ -52,5 +49,9 @@ defmodule DubiWeb.PollLive.Show do
 
   def handle_info({:poll_updated, poll}, socket) do
     {:noreply, assign(socket, poll: poll)}
+  end
+
+  defp mark_voted(socket) do
+    assign(socket, already_voted: true, show_results: true)
   end
 end

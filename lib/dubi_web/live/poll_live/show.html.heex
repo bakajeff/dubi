@@ -9,7 +9,7 @@
       </h1>
     </div>
 
-    <%= if @voted do %>
+    <%= if @show_results do %>
       <.poll_results poll={@poll} />
     <% else %>
       <.form for={@vote_form} id="poll-vote-form" phx-submit="vote" class="space-y-4">
