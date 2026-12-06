@@ -3,13 +3,18 @@ defmodule DubiWeb.Poll.Show do
   alias Dubi.Voting
   alias Phoenix.Socket
 
-  def mount(%{"slug" => slug}, _session, socket) do
+  def mount(%{"slug" => slug}, session, socket) do
     poll = Voting.get_poll_by_slug!(slug)
 
     if connected?(socket), do: DubiWeb.Endpoint.subscribe("poll:#{slug}")
 
     {:ok,
-     assign(socket, poll: poll, slug: slug, vote_form: to_form(%{"voter_token" => ""}, as: :vote))}
+     assign(socket,
+       poll: poll,
+       slug: slug,
+       voter_token: session["voter_token"],
+       vote_form: to_form(%{}, as: :vote)
+     )}
   rescue
     Ecto.NoResultsError ->
       {:ok, assign(socket, error: :not_found)}
@@ -25,12 +30,8 @@ defmodule DubiWeb.Poll.Show do
     end
   end
 
-  def handle_event(
-        "vote",
-        %{"vote" => %{"option_id" => option_id, "voter_token" => voter_token}},
-        socket
-      ) do
-    case Voting.vote(option_id, voter_token) do
+  def handle_event("vote", %{"vote" => %{"option_id" => option_id}}, socket) do
+    case Voting.vote(option_id, socket.assigns.voter_token) do
       {:ok, poll} ->
         DubiWeb.Endpoint.broadcast("poll:#{poll.slug}", "vote_updated", %{
           options: Enum.map(poll.options, &%{id: &1.id, votes: &1.votes})

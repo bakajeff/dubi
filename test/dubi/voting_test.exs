@@ -83,6 +83,11 @@ defmodule Dubi.VotingTest do
       assert updated_option2.votes == option2.votes + 1
     end
 
+    test "vote/2 returns error without a voter token" do
+      poll = poll_fixture()
+      assert {:error, :missing_voter_token} = Voting.vote(hd(poll.options).id, nil)
+    end
+
     test "vote/2 returns error for a missing option" do
       assert {:error, :option_not_found} = Voting.vote(-1, "some-token")
     end

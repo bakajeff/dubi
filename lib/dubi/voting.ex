@@ -70,6 +70,8 @@ defmodule Dubi.Voting do
   Records a vote for the given option, preventing duplicate voting
   via a unique constraint on (poll_id, voter_token).
   """
+  def vote(_option_id, nil), do: {:error, :missing_voter_token}
+
   def vote(option_id, voter_token) do
     Repo.transact(fn ->
       case Repo.get(Option, option_id) do
