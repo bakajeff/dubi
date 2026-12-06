@@ -122,6 +122,29 @@ defmodule Dubi.VotingTest do
       assert {:ok, _poll} = Voting.vote(hd(other_poll.options).id, "token-1", "same-ip")
     end
 
+    test "subscribe/1 notifies subscribers when a vote is recorded" do
+      poll = poll_fixture()
+      option = hd(poll.options)
+      Voting.subscribe(poll)
+
+      assert {:ok, _poll} = Voting.vote(option.id, "pubsub-token")
+
+      assert_receive {:poll_updated, %Poll{id: poll_id, options: options}}
+      assert poll_id == poll.id
+      assert Enum.find(options, &(&1.id == option.id)).votes == 1
+    end
+
+    test "subscribe/1 does not notify when a vote is rejected" do
+      poll = poll_fixture()
+      option = hd(poll.options)
+      assert {:ok, _poll} = Voting.vote(option.id, "pubsub-token")
+
+      Voting.subscribe(poll)
+      assert {:error, :already_voted} = Voting.vote(option.id, "pubsub-token")
+
+      refute_receive {:poll_updated, _poll}
+    end
+
     test "vote/2 returns error without a voter token" do
       poll = poll_fixture()
       assert {:error, :missing_voter_token} = Voting.vote(hd(poll.options).id, nil)

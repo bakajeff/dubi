@@ -24,7 +24,7 @@ defmodule Dubi.Voting do
       ** (Ecto.NoResultsError)
 
   """
-  def get_poll!(id), do: Repo.get!(Poll, id) |> Repo.preload(:options)
+  def get_poll!(id), do: Poll |> Repo.get!(id) |> preload_options()
 
   @doc """
   Gets a single poll by slug with its options.
@@ -34,7 +34,11 @@ defmodule Dubi.Voting do
   def get_poll_by_slug!(slug) do
     Poll
     |> Repo.get_by!(slug: slug)
-    |> Repo.preload(:options)
+    |> preload_options()
+  end
+
+  defp preload_options(poll) do
+    Repo.preload(poll, options: from(o in Option, order_by: o.id))
   end
 
   @doc """
@@ -69,6 +73,21 @@ defmodule Dubi.Voting do
   end
 
   @doc """
+  Subscribes the caller to updates of the given poll.
+
+  Subscribers receive `{:poll_updated, %Poll{}}` whenever a vote is recorded.
+  """
+  def subscribe(%Poll{id: poll_id}) do
+    Phoenix.PubSub.subscribe(Dubi.PubSub, topic(poll_id))
+  end
+
+  defp broadcast_poll_update(%Poll{} = poll) do
+    Phoenix.PubSub.broadcast(Dubi.PubSub, topic(poll.id), {:poll_updated, poll})
+  end
+
+  defp topic(poll_id), do: "poll:#{poll_id}"
+
+  @doc """
   Returns whether the given voter token has already voted on the poll.
   """
   def voted?(_poll_id, nil), do: false
@@ -93,6 +112,15 @@ defmodule Dubi.Voting do
   def vote(_option_id, nil, _ip_hash), do: {:error, :missing_voter_token}
 
   def vote(option_id, voter_token, ip_hash) do
+    option_id
+    |> record_vote(voter_token, ip_hash)
+    |> tap(fn
+      {:ok, poll} -> broadcast_poll_update(poll)
+      _error -> :ok
+    end)
+  end
+
+  defp record_vote(option_id, voter_token, ip_hash) do
     Repo.transact(fn ->
       with {:ok, option} <- fetch_option(option_id),
            :ok <- check_ip_limit(option.poll_id, ip_hash),

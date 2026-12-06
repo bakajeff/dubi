@@ -2,12 +2,11 @@ defmodule DubiWeb.PollLive.Show do
   use DubiWeb, :live_view
   import DubiWeb.PollComponents
   alias Dubi.Voting
-  alias Phoenix.Socket
 
   def mount(%{"slug" => slug}, session, socket) do
     poll = Voting.get_poll_by_slug!(slug)
 
-    if connected?(socket), do: DubiWeb.Endpoint.subscribe("poll:#{slug}")
+    if connected?(socket), do: Voting.subscribe(poll)
 
     voter_token = session["voter_token"]
 
@@ -31,10 +30,6 @@ defmodule DubiWeb.PollLive.Show do
   def handle_event("vote", %{"vote" => %{"option_id" => option_id}}, socket) do
     case Voting.vote(option_id, socket.assigns.voter_token, socket.assigns.ip_hash) do
       {:ok, poll} ->
-        DubiWeb.Endpoint.broadcast("poll:#{poll.slug}", "vote_updated", %{
-          options: Enum.map(poll.options, &%{id: &1.id, votes: &1.votes})
-        })
-
         {:noreply, assign(socket, poll: poll, voted: true, already_voted: true)}
 
       {:error, :already_voted} ->
@@ -55,18 +50,7 @@ defmodule DubiWeb.PollLive.Show do
     end
   end
 
-  def handle_info(
-        %Socket.Broadcast{event: "vote_updated", payload: %{options: options}},
-        socket
-      ) do
-    updated_options =
-      Enum.map(socket.assigns.poll.options, fn option ->
-        case Enum.find(options, &(&1.id == option.id)) do
-          nil -> option
-          updated -> %{option | votes: updated.votes}
-        end
-      end)
-
-    {:noreply, assign(socket, poll: %{socket.assigns.poll | options: updated_options})}
+  def handle_info({:poll_updated, poll}, socket) do
+    {:noreply, assign(socket, poll: poll)}
   end
 end
