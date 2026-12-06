@@ -18,12 +18,26 @@ defmodule Dubi.Voting.Poll do
     |> cast_assoc(:options,
       with: &Dubi.Voting.Option.changeset/2,
       sort_param: :options_sort,
-      drop_param: :options_drop,
-      required: true,
-      message: "Please provide at least two options"
+      drop_param: :options_drop
     )
+    |> validate_options_count()
     |> generate_slug()
     |> unique_constraint(:slug)
+  end
+
+  @min_options 2
+
+  defp validate_options_count(changeset) do
+    count =
+      changeset
+      |> get_assoc(:options)
+      |> Enum.count(&(&1.action not in [:replace, :delete]))
+
+    if count < @min_options do
+      add_error(changeset, :options, "Please provide at least two options")
+    else
+      changeset
+    end
   end
 
   defp generate_slug(%Ecto.Changeset{valid?: true} = changeset) do

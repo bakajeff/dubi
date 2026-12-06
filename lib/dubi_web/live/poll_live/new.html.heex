@@ -49,6 +49,11 @@
           </.inputs_for>
           <input type="hidden" name="poll[options_drop][]" />
         </div>
+        <div id="poll-options-errors">
+          <.error :for={msg <- Enum.map(@form[:options].errors, &translate_error/1)}>
+            {msg}
+          </.error>
+        </div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3">

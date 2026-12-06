@@ -43,6 +43,24 @@ defmodule Dubi.VotingTest do
       assert {:error, %Ecto.Changeset{}} = Voting.create_poll(@invalid_attrs)
     end
 
+    test "create_poll/1 requires at least two options" do
+      attrs = %{question: "some question", options: [%{label: "only option"}]}
+
+      assert {:error, changeset} = Voting.create_poll(attrs)
+      assert "Please provide at least two options" in errors_on(changeset).options
+    end
+
+    test "create_poll/1 does not count dropped options" do
+      attrs = %{
+        "question" => "some question",
+        "options" => %{"0" => %{"label" => "first"}, "1" => %{"label" => "second"}},
+        "options_drop" => ["1"]
+      }
+
+      assert {:error, changeset} = Voting.create_poll(attrs)
+      assert "Please provide at least two options" in errors_on(changeset).options
+    end
+
     test "change_poll/1 returns a poll changeset" do
       poll = poll_fixture()
       assert %Ecto.Changeset{} = Voting.change_poll(poll)

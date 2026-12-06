@@ -67,6 +67,16 @@ defmodule DubiWeb.PollLive.NewTest do
     assert has_element?(show, "#poll-vote-form")
   end
 
+  test "shows an error when fewer than two options remain", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/polls/new")
+
+    refute has_element?(view, "#poll-options-errors p")
+
+    change_options(view, ["Tabs", "Spaces"], %{"options_drop" => ["1"]})
+
+    assert has_element?(view, "#poll-options-errors p")
+  end
+
   test "keeps the form when the question is missing", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/polls/new")
 
