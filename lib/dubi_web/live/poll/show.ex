@@ -8,11 +8,14 @@ defmodule DubiWeb.Poll.Show do
 
     if connected?(socket), do: DubiWeb.Endpoint.subscribe("poll:#{slug}")
 
+    voter_token = session["voter_token"]
+
     {:ok,
      assign(socket,
        poll: poll,
        slug: slug,
-       voter_token: session["voter_token"],
+       voter_token: voter_token,
+       already_voted: Voting.voted?(poll.id, voter_token),
        vote_form: to_form(%{}, as: :vote)
      )}
   rescue
@@ -24,7 +27,7 @@ defmodule DubiWeb.Poll.Show do
     if socket.assigns[:error] do
       {:noreply, socket}
     else
-      voted = socket.assigns.live_action == :results
+      voted = socket.assigns.live_action == :results or socket.assigns.already_voted
 
       {:noreply, assign(socket, voted: voted)}
     end
@@ -37,10 +40,17 @@ defmodule DubiWeb.Poll.Show do
           options: Enum.map(poll.options, &%{id: &1.id, votes: &1.votes})
         })
 
-        {:noreply, assign(socket, poll: poll, voted: true)}
+        {:noreply, assign(socket, poll: poll, voted: true, already_voted: true)}
 
       {:error, :already_voted} ->
-        {:noreply, put_flash(socket, :error, "You have already voted on this poll")}
+        {:noreply,
+         socket
+         |> assign(
+           poll: Voting.get_poll!(socket.assigns.poll.id),
+           voted: true,
+           already_voted: true
+         )
+         |> put_flash(:error, "You have already voted on this poll")}
 
       {:error, _reason} ->
         {:noreply, put_flash(socket, :error, "Could not register vote, please try again")}

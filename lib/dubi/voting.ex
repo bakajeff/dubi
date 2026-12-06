@@ -67,6 +67,17 @@ defmodule Dubi.Voting do
   end
 
   @doc """
+  Returns whether the given voter token has already voted on the poll.
+  """
+  def voted?(_poll_id, nil), do: false
+
+  def voted?(poll_id, voter_token) do
+    Vote
+    |> where([v], v.poll_id == ^poll_id and v.voter_token == ^voter_token)
+    |> Repo.exists?()
+  end
+
+  @doc """
   Records a vote for the given option, preventing duplicate voting
   via a unique constraint on (poll_id, voter_token).
   """

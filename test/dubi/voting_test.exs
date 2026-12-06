@@ -83,6 +83,19 @@ defmodule Dubi.VotingTest do
       assert updated_option2.votes == option2.votes + 1
     end
 
+    test "voted?/2 tells whether a voter token has voted on the poll" do
+      poll = poll_fixture()
+      other_poll = poll_fixture()
+
+      refute Voting.voted?(poll.id, "token-c")
+      refute Voting.voted?(poll.id, nil)
+
+      assert {:ok, _poll} = Voting.vote(hd(poll.options).id, "token-c")
+
+      assert Voting.voted?(poll.id, "token-c")
+      refute Voting.voted?(other_poll.id, "token-c")
+    end
+
     test "vote/2 returns error without a voter token" do
       poll = poll_fixture()
       assert {:error, :missing_voter_token} = Voting.vote(hd(poll.options).id, nil)
