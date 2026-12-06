@@ -8,6 +8,8 @@ defmodule Dubi.Voting do
 
   alias Dubi.Voting.{Option, Poll, Vote}
 
+  @max_votes_per_ip 5
+
   @doc """
   Gets a single poll with its options.
 
@@ -78,36 +80,64 @@ defmodule Dubi.Voting do
   end
 
   @doc """
-  Records a vote for the given option, preventing duplicate voting
-  via a unique constraint on (poll_id, voter_token).
+  Records a vote for the given option.
+
+  Duplicate votes are prevented with a unique constraint on
+  `(poll_id, voter_token)`. When an `ip_hash` is given, at most
+  #{@max_votes_per_ip} votes per poll are accepted from it, which slows down
+  anyone clearing cookies to vote again while still letting people who
+  share a network (homes, offices, mobile carriers) vote.
   """
-  def vote(_option_id, nil), do: {:error, :missing_voter_token}
+  def vote(option_id, voter_token, ip_hash \\ nil)
 
-  def vote(option_id, voter_token) do
+  def vote(_option_id, nil, _ip_hash), do: {:error, :missing_voter_token}
+
+  def vote(option_id, voter_token, ip_hash) do
     Repo.transact(fn ->
-      case Repo.get(Option, option_id) do
-        nil ->
-          Repo.rollback(:option_not_found)
+      with {:ok, option} <- fetch_option(option_id),
+           :ok <- check_ip_limit(option.poll_id, ip_hash),
+           {:ok, _vote} <- insert_vote(option, voter_token, ip_hash) do
+        {1, _} =
+          from(o in Option, where: o.id == ^option.id)
+          |> Repo.update_all(inc: [votes: 1])
 
-        option ->
-          case Repo.insert(
-                 Vote.changeset(%Vote{}, %{
-                   poll_id: option.poll_id,
-                   option_id: option_id,
-                   voter_token: voter_token
-                 })
-               ) do
-            {:ok, _vote} ->
-              {1, _} =
-                from(o in Option, where: o.id == ^option_id)
-                |> Repo.update_all(inc: [votes: 1])
-
-              {:ok, get_poll!(option.poll_id)}
-
-            {:error, _changeset} ->
-              Repo.rollback(:already_voted)
-          end
+        {:ok, get_poll!(option.poll_id)}
+      else
+        {:error, reason} -> Repo.rollback(reason)
       end
     end)
+  end
+
+  defp fetch_option(option_id) do
+    case Repo.get(Option, option_id) do
+      nil -> {:error, :option_not_found}
+      option -> {:ok, option}
+    end
+  end
+
+  defp check_ip_limit(_poll_id, nil), do: :ok
+
+  defp check_ip_limit(poll_id, ip_hash) do
+    count =
+      Vote
+      |> where([v], v.poll_id == ^poll_id and v.ip_hash == ^ip_hash)
+      |> Repo.aggregate(:count)
+
+    if count < @max_votes_per_ip, do: :ok, else: {:error, :ip_limit_reached}
+  end
+
+  defp insert_vote(option, voter_token, ip_hash) do
+    %Vote{}
+    |> Vote.changeset(%{
+      poll_id: option.poll_id,
+      option_id: option.id,
+      voter_token: voter_token,
+      ip_hash: ip_hash
+    })
+    |> Repo.insert()
+    |> case do
+      {:ok, vote} -> {:ok, vote}
+      {:error, _changeset} -> {:error, :already_voted}
+    end
   end
 end

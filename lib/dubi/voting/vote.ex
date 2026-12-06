@@ -4,6 +4,7 @@ defmodule Dubi.Voting.Vote do
 
   schema "votes" do
     field :voter_token, :string
+    field :ip_hash, :string
     belongs_to :poll, Dubi.Voting.Poll
     belongs_to :option, Dubi.Voting.Option
 
@@ -13,7 +14,7 @@ defmodule Dubi.Voting.Vote do
   @doc false
   def changeset(vote, attrs) do
     vote
-    |> cast(attrs, [:voter_token, :poll_id, :option_id])
+    |> cast(attrs, [:voter_token, :ip_hash, :poll_id, :option_id])
     |> validate_required([:voter_token, :poll_id, :option_id])
     |> unique_constraint(:voter_token, name: :votes_poll_id_voter_token_index)
     |> foreign_key_constraint(:poll_id)

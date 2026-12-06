@@ -96,6 +96,32 @@ defmodule Dubi.VotingTest do
       refute Voting.voted?(other_poll.id, "token-c")
     end
 
+    test "vote/3 limits the number of votes from the same ip on a poll" do
+      poll = poll_fixture()
+      option = hd(poll.options)
+
+      for n <- 1..5 do
+        assert {:ok, _poll} = Voting.vote(option.id, "ip-token-#{n}", "same-ip")
+      end
+
+      assert {:error, :ip_limit_reached} = Voting.vote(option.id, "ip-token-6", "same-ip")
+      assert {:ok, _poll} = Voting.vote(option.id, "ip-token-7", "other-ip")
+
+      updated_option = Enum.find(Voting.get_poll!(poll.id).options, &(&1.id == option.id))
+      assert updated_option.votes == 6
+    end
+
+    test "vote/3 counts the ip limit per poll" do
+      poll = poll_fixture()
+      other_poll = poll_fixture()
+
+      for n <- 1..5 do
+        assert {:ok, _poll} = Voting.vote(hd(poll.options).id, "token-#{n}", "same-ip")
+      end
+
+      assert {:ok, _poll} = Voting.vote(hd(other_poll.options).id, "token-1", "same-ip")
+    end
+
     test "vote/2 returns error without a voter token" do
       poll = poll_fixture()
       assert {:error, :missing_voter_token} = Voting.vote(hd(poll.options).id, nil)

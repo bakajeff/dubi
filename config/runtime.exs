@@ -56,6 +56,10 @@ if config_env() == :prod do
 
   config :dubi, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
+  # Set to "true" when running behind a reverse proxy (load balancer, Fly,
+  # Render, etc.) so vote limits use the client IP instead of the proxy IP.
+  config :dubi, :trust_forwarded_for, System.get_env("TRUST_FORWARDED_FOR") == "true"
+
   config :dubi, DubiWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     http: [
