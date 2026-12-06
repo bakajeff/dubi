@@ -4,6 +4,16 @@ defmodule DubiWeb.PollComponents do
   """
   use DubiWeb, :html
 
+  # Color sets of the share button, swapped by the .CopyToClipboard hook.
+  @share_state_classes %{
+    idle:
+      "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:hover:bg-slate-800",
+    copied:
+      "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+    failed:
+      "border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+  }
+
   @doc """
   Renders the vote distribution of a poll with a share button.
   """
@@ -14,6 +24,7 @@ defmodule DubiWeb.PollComponents do
 
     assigns =
       assigns
+      |> assign(:share_state_classes, @share_state_classes)
       |> assign(:total_votes, total_votes)
       |> assign(:results, results(assigns.poll.options, total_votes))
 
@@ -45,38 +56,83 @@ defmodule DubiWeb.PollComponents do
       <div class="flex gap-4">
         <button
           type="button"
-          class="inline-flex items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-orange-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:hover:bg-slate-800"
           id="share-poll"
+          class={[
+            "inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-4 focus:ring-orange-500/15",
+            @share_state_classes.idle
+          ]}
           phx-hook=".CopyToClipboard"
-          phx-update="ignore"
           data-share-link={url(~p"/polls/#{@poll.slug}")}
+          data-idle-class={@share_state_classes.idle}
+          data-copied-class={@share_state_classes.copied}
+          data-failed-class={@share_state_classes.failed}
+          aria-live="polite"
         >
           <.icon name="hero-share" class="size-4" />
-          <span data-share-label>Share</span>
+          <span data-copy-state="idle">Share</span>
+          <span data-copy-state="copied" class="hidden">Copied</span>
+          <span data-copy-state="failed" class="hidden">Copy failed</span>
         </button>
       </div>
     </div>
 
     <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyToClipboard">
+      // Copies the share link and shows feedback for a moment.
+      //
+      // Labels and colors are rendered by the server and only toggled here
+      // through this.js(), whose changes LiveView reapplies after each patch.
+      // That is why the button does not need phx-update="ignore", even though
+      // the results around it re-render on every vote.
+      const RESET_AFTER_MS = 2000;
+      const STATES = ["idle", "copied", "failed"];
+
       export default {
         mounted() {
-          this.el.addEventListener("click", event => {
-            const link = this.el.getAttribute("data-share-link");
-            const label = this.el.querySelector("[data-share-label]");
+          this.el.addEventListener("click", () => this.copy());
+        },
 
-            navigator.clipboard.writeText(link).then(() => {
-              const originalText = label.textContent;
-              label.textContent = "Copied";
-              this.el.classList.add("border-emerald-300", "bg-emerald-50", "text-emerald-700");
+        destroyed() {
+          clearTimeout(this.resetTimer);
+        },
 
-              setTimeout(() => {
-                label.textContent = originalText;
-                this.el.classList.remove("border-emerald-300", "bg-emerald-50", "text-emerald-700");
-              }, 2000);
-            });
+        async copy() {
+          try {
+            await navigator.clipboard.writeText(this.el.dataset.shareLink);
+            this.showState("copied");
+          } catch (_error) {
+            // The Clipboard API is missing outside secure contexts and may be
+            // denied by the browser.
+            this.showState("failed");
+          }
+        },
+
+        showState(state) {
+          clearTimeout(this.resetTimer);
+          this.applyState(state);
+          this.resetTimer = setTimeout(() => this.applyState("idle"), RESET_AFTER_MS);
+        },
+
+        applyState(state) {
+          const js = this.js();
+
+          this.el.querySelectorAll("[data-copy-state]").forEach((label) => {
+            if (label.dataset.copyState === state) {
+              js.removeClass(label, "hidden");
+            } else {
+              js.addClass(label, "hidden");
+            }
           });
-        }
-      }
+
+          // Swap whole color sets instead of stacking them, so the state colors
+          // never compete with the idle ones (including their dark: variants).
+          js.removeClass(this.el, STATES.flatMap((name) => this.stateClasses(name)));
+          js.addClass(this.el, this.stateClasses(state));
+        },
+
+        stateClasses(state) {
+          return this.el.dataset[`${state}Class`].split(" ");
+        },
+      };
     </script>
     """
   end
