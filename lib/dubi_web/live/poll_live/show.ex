@@ -20,19 +20,12 @@ defmodule DubiWeb.PollLive.Show do
        already_voted: Voting.voted?(poll.id, voter_token),
        vote_form: to_form(%{}, as: :vote)
      )}
-  rescue
-    Ecto.NoResultsError ->
-      {:ok, assign(socket, error: :not_found)}
   end
 
   def handle_params(_params, _uri, socket) do
-    if socket.assigns[:error] do
-      {:noreply, socket}
-    else
-      voted = socket.assigns.live_action == :results or socket.assigns.already_voted
+    voted = socket.assigns.live_action == :results or socket.assigns.already_voted
 
-      {:noreply, assign(socket, voted: voted)}
-    end
+    {:noreply, assign(socket, voted: voted)}
   end
 
   def handle_event("vote", %{"vote" => %{"option_id" => option_id}}, socket) do

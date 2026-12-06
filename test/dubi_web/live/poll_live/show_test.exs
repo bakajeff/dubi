@@ -25,10 +25,8 @@ defmodule DubiWeb.PollLive.ShowTest do
     end
   end
 
-  test "renders a not found page for an unknown slug", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/polls/unknown")
-
-    assert has_element?(view, "#poll-not-found")
+  test "responds with not found for an unknown slug", %{conn: conn} do
+    assert_error_sent 404, fn -> get(conn, ~p"/polls/unknown") end
   end
 
   test "shows the results after voting", %{conn: conn, poll: poll} do
