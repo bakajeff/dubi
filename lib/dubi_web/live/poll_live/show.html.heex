@@ -24,7 +24,7 @@
       </div>
 
       <%= if @voted do %>
-        <DubiWeb.PollLive.ResultsComponent.render poll={@poll} />
+        <.poll_results poll={@poll} />
       <% else %>
         <.form for={@vote_form} id="poll-vote-form" phx-submit="vote" class="space-y-4">
           <div class="space-y-3">

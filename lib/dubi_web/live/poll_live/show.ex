@@ -1,5 +1,6 @@
 defmodule DubiWeb.PollLive.Show do
   use DubiWeb, :live_view
+  import DubiWeb.PollComponents
   alias Dubi.Voting
   alias Phoenix.Socket
 

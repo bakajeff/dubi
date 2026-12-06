@@ -1,9 +1,15 @@
-defmodule DubiWeb.PollLive.ResultsComponent do
+defmodule DubiWeb.PollComponents do
+  @moduledoc """
+  Function components for rendering polls.
+  """
   use DubiWeb, :html
 
-  attr :poll, :any, required: true
+  @doc """
+  Renders the vote distribution of a poll with a share button.
+  """
+  attr :poll, Dubi.Voting.Poll, required: true
 
-  def render(assigns) do
+  def poll_results(assigns) do
     total_votes = total_votes(assigns.poll.options)
 
     assigns =
