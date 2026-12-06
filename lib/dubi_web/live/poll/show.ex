@@ -15,13 +15,13 @@ defmodule DubiWeb.Poll.Show do
       {:ok, assign(socket, error: :not_found)}
   end
 
-  def handle_params(_params, uri, socket) do
+  def handle_params(_params, _uri, socket) do
     if socket.assigns[:error] do
       {:noreply, socket}
     else
       voted = socket.assigns.live_action == :results
 
-      {:noreply, assign(socket, voted: voted, uri: uri)}
+      {:noreply, assign(socket, voted: voted)}
     end
   end
 
