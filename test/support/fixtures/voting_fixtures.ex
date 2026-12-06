@@ -21,18 +21,4 @@ defmodule Dubi.VotingFixtures do
 
     Dubi.Voting.get_poll!(poll.id)
   end
-
-  @doc """
-  Generate a option.
-  """
-  def option_fixture(attrs \\ %{}) do
-    {:ok, option} =
-      attrs
-      |> Enum.into(%{
-        label: "some label"
-      })
-      |> Dubi.Voting.create_option()
-
-    option
-  end
 end
