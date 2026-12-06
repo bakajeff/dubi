@@ -83,6 +83,7 @@ defmodule Dubi.MixProject do
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
       "assets.build": ["compile", "tailwind dubi", "esbuild dubi"],
       "assets.deploy": [
+        "compile",
         "tailwind dubi --minify",
         "esbuild dubi --minify",
         "phx.digest"
