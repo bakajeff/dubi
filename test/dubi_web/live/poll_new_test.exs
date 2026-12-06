@@ -12,14 +12,42 @@ defmodule DubiWeb.Poll.NewTest do
     refute has_element?(view, "#remove-option-2")
   end
 
+  # The add and remove buttons dispatch a form change on the client,
+  # sending their name and value along with the form params.
+  defp change_options(view, labels, extra) do
+    options =
+      labels
+      |> Enum.with_index()
+      |> Map.new(fn {label, index} -> {to_string(index), %{"label" => label}} end)
+
+    sort = Enum.map(0..(length(labels) - 1), &to_string/1)
+
+    render_change(view, "validate", %{
+      "poll" =>
+        Map.merge(
+          %{"question" => "Tabs or spaces?", "options" => options, "options_sort" => sort},
+          extra
+        )
+    })
+  end
+
   test "adds and removes options", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/polls/new")
 
-    view |> element("#add-option") |> render_click()
+    assert view
+           |> element("#add-option[name='poll[options_sort][]'][value=new]")
+           |> has_element?()
+
+    change_options(view, ["Tabs", "Spaces"], %{"options_sort" => ["0", "1", "new"]})
     assert has_element?(view, "#remove-option-2")
 
-    view |> element("#remove-option-2") |> render_click()
+    assert view
+           |> element("#remove-option-2[name='poll[options_drop][]'][value='2']")
+           |> has_element?()
+
+    change_options(view, ["Tabs", "Spaces", ""], %{"options_drop" => ["2"]})
     refute has_element?(view, "#remove-option-2")
+    assert has_element?(view, "#remove-option-1")
   end
 
   test "creates a poll and redirects to it", %{conn: conn} do

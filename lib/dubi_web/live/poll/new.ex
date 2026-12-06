@@ -10,34 +10,7 @@ defmodule DubiWeb.Poll.New do
   def handle_event("validate", %{"poll" => poll_params}, socket) do
     changeset =
       %Poll{}
-      |> Voting.change_poll(scrub_options(poll_params))
-      |> Map.put(:action, :validate)
-
-    {:noreply, assign_form(socket, changeset)}
-  end
-
-  def handle_event("add-option", _, socket) do
-    changeset = socket.assigns.form.source
-    existing_options = Ecto.Changeset.get_assoc(changeset, :options)
-    new_options = existing_options ++ [%Option{}]
-
-    changeset =
-      changeset
-      |> Ecto.Changeset.put_assoc(:options, new_options)
-
-    {:noreply, assign_form(socket, changeset)}
-  end
-
-  def handle_event("remove-option", %{"index" => index}, socket) do
-    index = String.to_integer(index)
-    changeset = socket.assigns.form.source
-
-    existing_options = Ecto.Changeset.get_assoc(changeset, :options)
-    new_options = List.delete_at(existing_options, index)
-
-    changeset =
-      changeset
-      |> Ecto.Changeset.put_assoc(:options, new_options)
+      |> Voting.change_poll(poll_params)
       |> Map.put(:action, :validate)
 
     {:noreply, assign_form(socket, changeset)}
@@ -64,18 +37,5 @@ defmodule DubiWeb.Poll.New do
 
   defp assign_form(socket, changeset) do
     assign(socket, form: to_form(changeset))
-  end
-
-  defp scrub_options(params) do
-    if options = params["options"] do
-      scrubbed =
-        Enum.into(options, %{}, fn {k, v} ->
-          {k, Map.delete(v, "id")}
-        end)
-
-      Map.put(params, "options", scrubbed)
-    else
-      params
-    end
   end
 end
