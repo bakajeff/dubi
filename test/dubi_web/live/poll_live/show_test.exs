@@ -44,6 +44,12 @@ defmodule DubiWeb.PollLive.ShowTest do
     assert has_element?(view, "#poll-results")
   end
 
+  test "renders a share button with the poll link", %{conn: conn, poll: poll} do
+    {:ok, view, _html} = live(conn, ~p"/polls/#{poll.slug}/results")
+
+    assert has_element?(view, ~s(#share-poll[data-share-link="#{url(~p"/polls/#{poll.slug}")}"]))
+  end
+
   test "shows the results to a returning voter", %{conn: conn, poll: poll} do
     conn = get(conn, ~p"/polls/#{poll.slug}")
     {:ok, view, _html} = live(conn)

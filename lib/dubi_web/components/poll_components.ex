@@ -49,7 +49,7 @@ defmodule DubiWeb.PollComponents do
           id="share-poll"
           phx-hook=".CopyToClipboard"
           phx-update="ignore"
-          data-share-link={"#{DubiWeb.Endpoint.url()}/polls/#{@poll.slug}"}
+          data-share-link={url(~p"/polls/#{@poll.slug}")}
         >
           <.icon name="hero-share" class="size-4" />
           <span data-share-label>Share</span>
