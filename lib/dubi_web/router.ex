@@ -8,6 +8,7 @@ defmodule DubiWeb.Router do
     plug :put_root_layout, html: {DubiWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    plug DubiWeb.Plugs.VoterToken
   end
 
   pipeline :api do
